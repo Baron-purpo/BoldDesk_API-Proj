@@ -9,6 +9,7 @@ from waitress import serve
 from const.config import *
 import flask_cors
 from utils.order_calculator import get_bulk_order_quote
+from const.config import INVOICES
 
 API_KEY = os.getenv("X-API-KEY") or "<API_KEY>"  # Change this to your desired key
 ALLOWED_KEYS = {API_KEY}
@@ -124,6 +125,16 @@ def get_current_user():
             "password": 'password',
         }
 
+def create_new_invoice():
+    curr_inv = INVOICES[0]["invoices"]
+    invoice_data = {
+        "invoice_id": "INV" + str(10000 + len(curr_inv) + 1),
+        "status": "pending",
+        "amount": 100.00,
+        "created_at": datetime.now().isoformat()
+    }
+    return invoice_data
+
 def clear_current_user():
     with _CURRENT_USER_LOCK:
         global _CURRENT_USER
@@ -215,6 +226,19 @@ def get_orders():
     orders = get_orders_for_user(user['email'])
     return jsonify(orders), 200
 
+@api.route('/invoice/create', methods=['POST'])
+@require_api_key
+def create_invoice():
+    return jsonify({"invoice_id": create_new_invoice()}), 200
+
+@api.route('/invoice/fetch', methods=['GET'])
+@require_api_key
+def fetch_invoice():
+    curr_invoices = INVOICES[0]["invoices"]
+    if len(curr_invoices) == 0:
+        return jsonify({'error': 'No invoices found'}), 400
+
+    return jsonify(curr_invoices), 200
 
 # Search items by name or category
 @api.route('/items/search')

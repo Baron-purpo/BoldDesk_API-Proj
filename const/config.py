@@ -107,6 +107,29 @@ ITEMS = [
     }
 ]
 
+
+INVOICES = [
+   {
+       "user": "anto.sf3688@gmail.com",
+       "password": "aawdd",
+       "invoices": 
+       [
+           {
+            "ID": "INV10001",
+            "status": "pending",
+            "amount": 100.00,
+            "created_at": "2023-10-01T12:00:00Z"
+            },
+            {
+                "ID": "INV10002",
+                "status": "pending",
+                "amount": 100.00,
+                "created_at": "2023-10-05T15:30:00Z"
+            },
+        ]
+    }
+]
+
 ORDERS = [
     {"anto.sf3688@gmail.com":[
         {
