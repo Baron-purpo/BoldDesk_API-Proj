@@ -241,7 +241,7 @@ def fetch_invoice():
     return jsonify(curr_invoices), 200
 
 # Search items by name or category
-@api.route('/items/search')
+@api.route('/items/search', methods=['GET'])
 @require_api_key
 def search_items():
     q = request.args.get('q', '').lower()
