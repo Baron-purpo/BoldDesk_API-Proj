@@ -44,3 +44,11 @@ You don’t have to ever use `eject`. The curated feature set is suitable for sm
 You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
 
 To learn React, check out the [React documentation](https://reactjs.org/).
+
+## Vehicle Service API
+
+The Flask API exposes vehicle lookup and recommendations, service details, workshop and slot search, bookings, estimates, technician updates, and survey eligibility. The OpenAPI specification is in [`openapi.yaml`](./openapi.yaml).
+
+All vehicle-service requests require `X-API-KEY`, configured with the `X-API-KEY` environment variable. Configure a separate, distinct `ADMIN_API_KEY` for technician-only estimate-item and booking-status updates; those endpoints fail closed when it is missing or matches the customer key.
+
+The API currently uses synthetic, process-local seed data. Booking and estimate state is lost on restart and is not shared across multiple workers; this follows the storage capability of the existing application and is not suitable for durable or multi-process production booking.
