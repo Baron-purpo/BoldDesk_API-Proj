@@ -1,312 +1,244 @@
 openapi: 3.0.3
 info:
-  title: Vehicle Service API
-  version: 1.0.0
-  description: Vehicle servicing discovery, booking, estimates, and status tracking. Prices are estimates; this API does not process payments.
+  title: BoldDesk Vehicle Service API
+  version: 1.1.0
+  description: Simple vehicle discovery, slot availability, and booking endpoints for BoldDesk.
 servers:
-  - url: /
+  - url: http://localhost:8080
+    description: Local Flask server. Replace with the deployed API base URL.
 security:
   - ApiKeyAuth: []
 paths:
   /vehicles/{registration_number}:
     get:
-      summary: Find a vehicle by exact normalized registration number
+      summary: Find a vehicle by registration number
+      description: Spaces are removed and letters uppercased before exact matching.
       parameters:
         - in: path
           name: registration_number
           required: true
-          schema: { type: string }
-          description: Spaces are removed and letters are uppercased before exact matching.
+          schema:
+            type: string
+          example: KA03AB1234
       responses:
-        '200': { description: Vehicle found }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '200':
+          description: Vehicle found
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /vehicles/{vehicle_id}/recommended-services:
     get:
-      summary: List recommended services for a vehicle
-      parameters:
-        - $ref: '#/components/parameters/VehicleId'
-      responses:
-        '200': { description: Recommendations include service ID, name, reason, duration, and mandatory status }
-        '404': { $ref: '#/components/responses/NotFound' }
-  /services/{service_id}:
-    get:
-      summary: Get service details and indicative pricing
+      summary: Get recommended services for a vehicle
       parameters:
         - in: path
-          name: service_id
+          name: vehicle_id
           required: true
-          schema: { type: string }
+          schema:
+            type: string
+          example: VEH001
       responses:
-        '200': { description: Service description, inclusions, exclusions, indicative base price, currency, and duration }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '200':
+          description: Recommended services
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /workshops:
     get:
-      summary: Find active matching or nearby workshops
+      summary: Find active workshops by postal code
       parameters:
         - in: query
           name: postalCode
           required: true
-          schema: { type: string, pattern: '^[0-9]{5,10}$' }
+          schema:
+            type: string
+            pattern: '^[0-9]{5,10}$'
+          example: '560001'
       responses:
-        '200': { description: Matching and nearby active workshops }
-        '400': { $ref: '#/components/responses/BadRequest' }
-  /workshops/{workshop_id}/slots:
+        '200':
+          description: Matching and nearby active workshops
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /slot-availability:
     get:
-      summary: List future active workshop slots
+      summary: Check available slots for a shop, date, and service
+      description: >-
+        All inputs are query parameters; there are no dynamic path IDs.
+        Example: /slot-availability?shopID=WKS001&date=2026-12-10&serviceId=SVC001.
+        Slots with available=false are full or otherwise unavailable.
       parameters:
-        - in: path
-          name: workshop_id
+        - in: query
+          name: shopID
           required: true
-          schema: { type: string }
+          schema:
+            type: string
+          example: WKS001
         - in: query
           name: date
           required: true
-          schema: { type: string, format: date }
+          schema:
+            type: string
+            format: date
+          example: '2026-12-10'
         - in: query
           name: serviceId
           required: true
-          schema: { type: string }
+          schema:
+            type: string
+          example: SVC001
       responses:
-        '200': { description: Slots include capacity and availability }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '200':
+          description: Slots and their current availability
+          content:
+            application/json:
+              example:
+                shopID: WKS001
+                date: '2026-12-10'
+                serviceId: SVC001
+                slots:
+                  - id: SLT001
+                    workshopId: WKS001
+                    startAt: '2026-12-10T10:00:00'
+                    endAt: '2026-12-10T12:00:00'
+                    capacity: 1
+                    reservedCount: 0
+                    active: true
+                    available: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /bookings:
     post:
-      summary: Create a booking and reserve slot capacity
+      summary: Book a slot
+      description: >-
+        Uses a fixed URL and flat fields for simple BoldDesk mapping.
+        Send service IDs as a comma-separated string and consentConfirmed as
+        the string "true". Use slot IDs returned by /slot-availability.
       parameters:
         - in: header
           name: Idempotency-Key
           required: false
-          schema: { type: string }
-          description: Optional. Replays a matching request safely.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/BookingRequest' }
-      responses:
-        '201': { description: Booking created }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /bookings/{booking_id}:
-    get:
-      summary: Get booking details
-      parameters:
-        - $ref: '#/components/parameters/BookingId'
-      responses:
-        '200': { description: Booking with vehicle, customer, workshop, slot, services, and status }
-        '404': { $ref: '#/components/responses/NotFound' }
-  /bookings/{booking_id}/reschedule:
-    patch:
-      summary: Reschedule a booking and move its slot reservation atomically
-      parameters:
-        - $ref: '#/components/parameters/BookingId'
+          schema:
+            type: string
+          description: Optional request key for safe retries.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [slotId, confirmationCaptured]
-              properties:
-                slotId: { type: string }
-                confirmationCaptured: { type: boolean, enum: [true] }
+              $ref: '#/components/schemas/SimpleBookingRequest'
+            example:
+              vehicleId: VEH001
+              shopID: WKS001
+              slotId: SLT001
+              serviceIds: SVC001,SVC002
+              customerName: Sample Customer
+              customerEmail: customer@example.com
+              customerPhone: '5550100'
+              consentConfirmed: 'true'
       responses:
-        '200': { description: Booking rescheduled }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /bookings/{booking_id}/cancel:
-    post:
-      summary: Cancel a booking and release its reservation
-      parameters:
-        - $ref: '#/components/parameters/BookingId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [confirmedByCustomer]
-              properties:
-                confirmedByCustomer: { type: boolean, enum: [true] }
-      responses:
-        '200': { description: Booking cancelled; repeated cancellation is safe }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /estimates:
-    post:
-      summary: Create an itemized server-priced estimate for a booking
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [bookingId, vehicleId, serviceIds]
-              properties:
-                bookingId: { type: string }
-                vehicleId: { type: string }
+        '201':
+          description: Booking created
+          content:
+            application/json:
+              example:
+                id: BKG-123456ABCDEF
+                vehicleId: VEH001
+                workshopId: WKS001
+                slotId: SLT001
                 serviceIds:
-                  type: array
-                  items: { type: string }
-      responses:
-        '201': { description: Estimate created with status AWAITING_APPROVAL }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { $ref: '#/components/responses/NotFound' }
-  /estimates/{estimate_id}/items:
-    post:
-      summary: Add a technician-recommended catalog item
-      description: Requires X-API-KEY to contain the configured ADMIN_API_KEY.
-      parameters:
-        - in: path
-          name: estimate_id
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [itemType, catalogItemId]
-              properties:
-                itemType: { type: string, enum: [service, inspection, part, labour] }
-                catalogItemId: { type: string }
-                reason: { type: string }
-      responses:
-        '200': { description: Revised estimate; status REVISED_AWAITING_APPROVAL }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /estimates/{estimate_id}/decision:
-    post:
-      summary: Record a customer estimate decision
-      parameters:
-        - in: path
-          name: estimate_id
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [decision, confirmationCaptured]
-              properties:
-                decision: { type: string, enum: [APPROVED, PARTIALLY_APPROVED, REJECTED, CALLBACK_REQUESTED] }
-                confirmationCaptured: { type: boolean, enum: [true] }
-                approvedItemIds:
-                  type: array
-                  items: { type: string }
-                rejectedItemIds:
-                  type: array
-                  items: { type: string }
-      responses:
-        '200': { description: Decision recorded with server-calculated approvedTotal and audit history }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /bookings/{booking_id}/status:
-    patch:
-      summary: Advance booking status
-      description: Requires X-API-KEY to contain the configured ADMIN_API_KEY. Only documented forward status transitions are accepted.
-      parameters:
-        - $ref: '#/components/parameters/BookingId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [status]
-              properties:
-                status:
-                  type: string
-                  enum: [VEHICLE_RECEIVED, INSPECTION_IN_PROGRESS, AWAITING_APPROVAL, WORK_IN_PROGRESS, SERVICE_COMPLETED, VEHICLE_DELIVERED]
-      responses:
-        '200': { description: Status advanced and transition recorded }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /bookings/{booking_id}/survey-eligibility:
-    get:
-      summary: Check whether BoldDesk CSAT may survey this booking
-      parameters:
-        - $ref: '#/components/parameters/BookingId'
-      responses:
-        '200': { description: eligible is true only for SERVICE_COMPLETED or VEHICLE_DELIVERED }
-        '404': { $ref: '#/components/responses/NotFound' }
+                  - SVC001
+                  - SVC002
+                customer:
+                  name: Sample Customer
+                  email: customer@example.com
+                  phone: '5550100'
+                status: CONFIRMED
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
 components:
   securitySchemes:
     ApiKeyAuth:
       type: apiKey
       in: header
       name: X-API-KEY
-  parameters:
-    VehicleId:
-      in: path
-      name: vehicle_id
-      required: true
-      schema: { type: string }
-    BookingId:
-      in: path
-      name: booking_id
-      required: true
-      schema: { type: string }
   schemas:
-    BookingRequest:
+    SimpleBookingRequest:
       type: object
-      required: [vehicleId, workshopId, slotId, serviceIds, customer, consentConfirmed]
+      required:
+        - vehicleId
+        - shopID
+        - slotId
+        - serviceIds
+        - customerName
+        - customerEmail
+        - customerPhone
+        - consentConfirmed
       properties:
-        vehicleId: { type: string }
-        workshopId: { type: string }
-        slotId: { type: string }
+        vehicleId:
+          type: string
+          example: VEH001
+        shopID:
+          type: string
+          description: Workshop ID returned by GET /workshops.
+          example: WKS001
+        slotId:
+          type: string
+          description: Available slot ID returned by GET /slot-availability.
+          example: SLT001
         serviceIds:
-          type: array
-          minItems: 1
-          uniqueItems: true
-          items: { type: string }
-        customer:
-          type: object
-          required: [name, email, phone]
-          properties:
-            name: { type: string }
-            email: { type: string, format: email }
-            phone: { type: string }
-        consentConfirmed: { type: boolean, enum: [true] }
+          type: string
+          description: One or more service IDs separated by commas.
+          example: SVC001,SVC002
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+          format: email
+        customerPhone:
+          type: string
+        consentConfirmed:
+          type: string
+          enum: ['true']
+          description: Send the literal string "true", not a JSON boolean.
     Error:
       type: object
       properties:
         error:
           type: object
-          required: [code, message, details, requestId]
           properties:
-            code: { type: string }
-            message: { type: string }
-            details: { type: array, items: {} }
-            requestId: { type: string }
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items: {}
+            requestId:
+              type: string
   responses:
     BadRequest:
-      description: Request validation failed
+      description: Invalid or missing request fields
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
     NotFound:
-      description: Resource not found
+      description: Vehicle, shop, service, or slot was not found
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'
     Conflict:
-      description: Request conflicts with current state
+      description: Slot is no longer available or request conflicts with current state
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-    Forbidden:
-      description: Technician authorization required
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
+          schema:
+            $ref: '#/components/schemas/Error'

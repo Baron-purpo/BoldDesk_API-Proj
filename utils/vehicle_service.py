@@ -382,20 +382,25 @@ class VehicleServiceStore:
                 return None, "ESTIMATE_NOT_FOUND"
             if estimate["finalDecision"]:
                 return None, "ESTIMATE_ALREADY_DECIDED"
-            item_type = payload["itemType"]
+            item_type = payload.get("itemType")
+            catalog_item_id = payload.get("catalogItemId")
+            if not isinstance(item_type, str) or item_type not in {"service", "inspection", "part", "labour"}:
+                return None, "INVALID_ESTIMATE_ITEM"
+            if not isinstance(catalog_item_id, str):
+                return None, "INVALID_ESTIMATE_ITEM"
             if item_type == "service":
-                catalog_item = self.services.get(payload.get("catalogItemId"))
+                catalog_item = self.services.get(catalog_item_id)
                 if not catalog_item:
                     return None, "CATALOG_ITEM_NOT_FOUND"
                 item = self._service_estimate_item(catalog_item)
             else:
-                catalog_item = self.extra_catalog.get(payload.get("catalogItemId"))
+                catalog_item = self.extra_catalog.get(catalog_item_id)
                 if not catalog_item or catalog_item["itemType"] != item_type:
                     return None, "CATALOG_ITEM_NOT_FOUND"
                 item = {
                     "id": "ITM-" + uuid.uuid4().hex[:12].upper(),
                     "itemType": item_type,
-                    "sourceId": payload["catalogItemId"],
+                    "sourceId": catalog_item_id,
                     "name": catalog_item["name"],
                     "description": catalog_item["description"],
                     "quantity": 1,

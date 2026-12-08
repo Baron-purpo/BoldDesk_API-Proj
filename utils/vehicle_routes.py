@@ -54,6 +54,25 @@ def register_vehicle_routes(
             return service_error("INVALID_POSTAL_CODE", "postalCode must contain 5 to 10 digits.")
         return jsonify(vehicle_service_store.list_workshops(postal_code)), 200
 
+    @vehicle_api.route("/slot-availability", methods=["GET"])
+    @require_vehicle_api_key
+    def get_slot_availability():
+        shop_id = request.args.get("shopID", "").strip()
+        date_value = request.args.get("date", "")
+        service_id = request.args.get("serviceId", "").strip()
+        if not shop_id or not service_id:
+            return service_error("MISSING_FIELDS", "shopID, date, and serviceId are required.")
+        try:
+            slot_date = date.fromisoformat(date_value)
+            if slot_date.isoformat() != date_value:
+                raise ValueError
+        except ValueError:
+            return service_error("INVALID_DATE", "date must use YYYY-MM-DD format.")
+        slots, error = vehicle_service_store.list_slots(shop_id, slot_date, service_id)
+        if error:
+            return service_error(error, "Workshop or service was not found.", 404)
+        return jsonify({"shopID": shop_id, "date": date_value, "serviceId": service_id, "slots": slots}), 200
+
     @vehicle_api.route("/workshops/<string:workshop_id>/slots", methods=["GET"])
     @require_vehicle_api_key
     def get_workshop_slots(workshop_id):
@@ -78,12 +97,28 @@ def register_vehicle_routes(
         payload = json_body()
         if payload is None:
             return service_error("INVALID_REQUEST", "A JSON object is required.")
+        if "shopID" in payload:
+            simple_service_ids = payload.get("serviceIds")
+            service_ids = simple_service_ids.split(",") if isinstance(simple_service_ids, str) else simple_service_ids
+            payload = {
+                "vehicleId": payload.get("vehicleId"),
+                "workshopId": payload.get("shopID"),
+                "slotId": payload.get("slotId"),
+                "serviceIds": service_ids,
+                "customer": {
+                    "name": payload.get("customerName"),
+                    "email": payload.get("customerEmail"),
+                    "phone": payload.get("customerPhone"),
+                },
+                "consentConfirmed": payload.get("consentConfirmed"),
+            }
         required = ("vehicleId", "workshopId", "slotId", "serviceIds", "customer")
         if any(key not in payload for key in required):
             return service_error("MISSING_FIELDS", "vehicleId, workshopId, slotId, serviceIds, and customer are required.")
         if any(not isinstance(payload[key], str) or not payload[key].strip() for key in ("vehicleId", "workshopId", "slotId")):
             return service_error("INVALID_REQUEST", "vehicleId, workshopId, and slotId must be non-empty strings.")
-        if payload.get("consentConfirmed") is not True:
+        consent = payload.get("consentConfirmed")
+        if consent is not True and not (isinstance(consent, str) and consent.strip().lower() == "true"):
             return service_error("CONSENT_REQUIRED", "consentConfirmed must be true.")
         service_ids = payload["serviceIds"]
         if not isinstance(service_ids, list) or not service_ids or any(not isinstance(item, str) or not item for item in service_ids):
