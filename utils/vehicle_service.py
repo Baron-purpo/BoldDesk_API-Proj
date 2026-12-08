@@ -120,7 +120,30 @@ class VehicleServiceStore:
                     "id": "SLT003", "workshopId": "WKS001",
                     "startAt": (start + timedelta(hours=6)).isoformat(),
                     "endAt": (start + timedelta(hours=8)).isoformat(),
-                    "capacity": 1, "reservedCount": 0, "active": False,
+                    "capacity": 1, "reservedCount": 0, "active": True,
+                },
+                "SLT004": {
+                    "id": "SLT004", "workshopId": "WKS002",
+                    "startAt": start.isoformat(), "endAt": (start + timedelta(hours=2)).isoformat(),
+                    "capacity": 5, "reservedCount": 0, "active": True,
+                },
+                "SLT005": {
+                    "id": "SLT005", "workshopId": "WKS003",
+                    "startAt": (start + timedelta(hours=3)).isoformat(),
+                    "endAt": (start + timedelta(hours=5)).isoformat(),
+                    "capacity": 3, "reservedCount": 0, "active": True,
+                },
+                "SLT006": {
+                    "id": "SLT006", "workshopId": "WKS003",
+                    "startAt": (start + timedelta(hours=6)).isoformat(),
+                    "endAt": (start + timedelta(hours=8)).isoformat(),
+                    "capacity": 7, "reservedCount": 0, "active": True,
+                },
+                "SLT007": {
+                    "id": "SLT007", "workshopId": "WKS002",
+                    "startAt": (start + timedelta(days=1)).isoformat(),
+                    "endAt": (start + timedelta(days=1, hours=2)).isoformat(),
+                    "capacity": 4, "reservedCount": 0, "active": True,
                 },
             }
             self.bookings: Dict[str, Dict[str, Any]] = {}
