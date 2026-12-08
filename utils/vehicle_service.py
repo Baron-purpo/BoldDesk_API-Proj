@@ -100,7 +100,7 @@ class VehicleServiceStore:
                     "name": "Closed Workshop",
                     "postalCode": "560001",
                     "address": "3 Garage Lane, Bengaluru",
-                    "active": False,
+                    "active": True,
                 },
             }
             start = datetime.combine(tomorrow, time(10, 0))
