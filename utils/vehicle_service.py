@@ -29,6 +29,7 @@ class VehicleServiceStore:
                     "make": "Tata",
                     "model": "Nexon",
                     "year": 2022,
+                    "active": True,
                 },
                 "VEH002": {
                     "id": "VEH002",
@@ -36,6 +37,31 @@ class VehicleServiceStore:
                     "make": "Maruti Suzuki",
                     "model": "Swift",
                     "year": 2021,
+                    "active": True,
+                },
+                "VEH003": {
+                    "id": "VEH003",
+                    "registrationNumber": "KA05MN3482",
+                    "make": "Hyundai",
+                    "model": "i20",
+                    "year": 2020,
+                    "active": True,
+                },
+                "VEH004": {
+                    "id": "VEH004",
+                    "registrationNumber": "TN10XY7788",
+                    "make": "Honda",
+                    "model": "City",
+                    "year": 2023,
+                    "active": True,
+                },
+                "VEH005": {
+                    "id": "VEH005",
+                    "registrationNumber": "MH14PQ9021",
+                    "make": "Mahindra",
+                    "model": "XUV300",
+                    "year": 2021,
+                    "active": True,
                 },
             }
             self.services = {
@@ -48,6 +74,7 @@ class VehicleServiceStore:
                     "base_price_cents": 450000,
                     "currency": "INR",
                     "durationMinutes": 120,
+                    "active": True,
                 },
                 "SVC002": {
                     "id": "SVC002",
@@ -58,6 +85,7 @@ class VehicleServiceStore:
                     "base_price_cents": 180000,
                     "currency": "INR",
                     "durationMinutes": 60,
+                    "active": True,
                 },
                 "SVC003": {
                     "id": "SVC003",
@@ -68,6 +96,40 @@ class VehicleServiceStore:
                     "base_price_cents": 120000,
                     "currency": "INR",
                     "durationMinutes": 45,
+                    "active": True,
+                },
+                "SVC004": {
+                    "id": "SVC004",
+                    "name": "Battery health check",
+                    "description": "Battery condition and charging-system inspection.",
+                    "inclusions": ["Battery health test", "Charging-system check"],
+                    "exclusions": ["Battery replacement"],
+                    "base_price_cents": 50000,
+                    "currency": "INR",
+                    "durationMinutes": 30,
+                    "active": True,
+                },
+                "SVC005": {
+                    "id": "SVC005",
+                    "name": "Air conditioning service",
+                    "description": "Inspection and servicing of the vehicle air conditioning system.",
+                    "inclusions": ["Vent temperature check", "System inspection"],
+                    "exclusions": ["Compressor and refrigerant replacement"],
+                    "base_price_cents": 250000,
+                    "currency": "INR",
+                    "durationMinutes": 90,
+                    "active": True,
+                },
+                "SVC006": {
+                    "id": "SVC006",
+                    "name": "Tyre rotation",
+                    "description": "Rotation of serviceable tyres to promote even wear.",
+                    "inclusions": ["Tyre rotation", "Pressure check"],
+                    "exclusions": ["Tyre replacement", "Wheel alignment"],
+                    "base_price_cents": 80000,
+                    "currency": "INR",
+                    "durationMinutes": 45,
+                    "active": True,
                 },
             }
             self.recommendations = {
@@ -78,6 +140,18 @@ class VehicleServiceStore:
                 "VEH002": [
                     {"serviceId": "SVC001", "reason": "Periodic maintenance is recommended.", "mandatory": False},
                     {"serviceId": "SVC003", "reason": "Check alignment during the next service.", "mandatory": False},
+                ],
+                "VEH003": [
+                    {"serviceId": "SVC001", "reason": "Periodic maintenance is recommended.", "mandatory": False},
+                    {"serviceId": "SVC004", "reason": "A battery health check is recommended.", "mandatory": False},
+                ],
+                "VEH004": [
+                    {"serviceId": "SVC005", "reason": "Check the air conditioning system during routine service.", "mandatory": False},
+                    {"serviceId": "SVC003", "reason": "Wheel alignment inspection is recommended.", "mandatory": False},
+                ],
+                "VEH005": [
+                    {"serviceId": "SVC001", "reason": "Periodic maintenance is recommended.", "mandatory": False},
+                    {"serviceId": "SVC006", "reason": "Tyre rotation can help maintain even tyre wear.", "mandatory": False},
                 ],
             }
             self.workshops = {
@@ -97,9 +171,30 @@ class VehicleServiceStore:
                 },
                 "WKS003": {
                     "id": "WKS003",
-                    "name": "Closed Workshop",
+                    "name": "Southside Service Hub",
                     "postalCode": "560001",
                     "address": "3 Garage Lane, Bengaluru",
+                    "active": True,
+                },
+                "WKS004": {
+                    "id": "WKS004",
+                    "name": "East Bengaluru Auto Care",
+                    "postalCode": "560048",
+                    "address": "18 Outer Ring Road, Bengaluru",
+                    "active": True,
+                },
+                "WKS005": {
+                    "id": "WKS005",
+                    "name": "Whitefield Motors",
+                    "postalCode": "560066",
+                    "address": "42 Main Road, Bengaluru",
+                    "active": True,
+                },
+                "WKS006": {
+                    "id": "WKS006",
+                    "name": "Mysuru Road Service Centre",
+                    "postalCode": "560039",
+                    "address": "7 Industrial Link Road, Bengaluru",
                     "active": True,
                 },
             }
@@ -145,7 +240,65 @@ class VehicleServiceStore:
                     "endAt": (start + timedelta(days=1, hours=2)).isoformat(),
                     "capacity": 4, "reservedCount": 0, "active": True,
                 },
+                "SLT008": {
+                    "id": "SLT008", "workshopId": "WKS004",
+                    "startAt": start.isoformat(), "endAt": (start + timedelta(hours=2)).isoformat(),
+                    "capacity": 4, "reservedCount": 0, "active": True,
+                },
+                "SLT009": {
+                    "id": "SLT009", "workshopId": "WKS004",
+                    "startAt": (start + timedelta(days=1)).isoformat(),
+                    "endAt": (start + timedelta(days=1, hours=2)).isoformat(),
+                    "capacity": 3, "reservedCount": 0, "active": True,
+                },
+                "SLT010": {
+                    "id": "SLT010", "workshopId": "WKS005",
+                    "startAt": (start + timedelta(hours=3)).isoformat(),
+                    "endAt": (start + timedelta(hours=5)).isoformat(),
+                    "capacity": 5, "reservedCount": 0, "active": True,
+                },
+                "SLT011": {
+                    "id": "SLT011", "workshopId": "WKS005",
+                    "startAt": (start + timedelta(days=1, hours=3)).isoformat(),
+                    "endAt": (start + timedelta(days=1, hours=5)).isoformat(),
+                    "capacity": 4, "reservedCount": 0, "active": True,
+                },
+                "SLT012": {
+                    "id": "SLT012", "workshopId": "WKS006",
+                    "startAt": (start + timedelta(hours=6)).isoformat(),
+                    "endAt": (start + timedelta(hours=8)).isoformat(),
+                    "capacity": 4, "reservedCount": 0, "active": True,
+                },
+                "SLT013": {
+                    "id": "SLT013", "workshopId": "WKS006",
+                    "startAt": (start + timedelta(days=1, hours=6)).isoformat(),
+                    "endAt": (start + timedelta(days=1, hours=8)).isoformat(),
+                    "capacity": 3, "reservedCount": 0, "active": True,
+                },
             }
+            existing_workshop_dates = {
+                (slot["workshopId"], datetime.fromisoformat(slot["startAt"]).date())
+                for slot in self.slots.values()
+            }
+            next_slot_number = max(int(slot_id[3:]) for slot_id in self.slots) + 1
+            for day_offset in range(1, 31):
+                slot_date = date.today() + timedelta(days=day_offset)
+                for workshop in self.workshops.values():
+                    if not workshop["active"] or (workshop["id"], slot_date) in existing_workshop_dates:
+                        continue
+                    for start_hour in (10, 14):
+                        slot_start = datetime.combine(slot_date, time(start_hour, 0))
+                        slot_id = f"SLT{next_slot_number:03d}"
+                        self.slots[slot_id] = {
+                            "id": slot_id,
+                            "workshopId": workshop["id"],
+                            "startAt": slot_start.isoformat(),
+                            "endAt": (slot_start + timedelta(hours=2)).isoformat(),
+                            "capacity": 4,
+                            "reservedCount": 0,
+                            "active": True,
+                        }
+                        next_slot_number += 1
             self.bookings: Dict[str, Dict[str, Any]] = {}
             self.estimates: Dict[str, Dict[str, Any]] = {}
             self.idempotency: Dict[str, Tuple[str, str]] = {}
