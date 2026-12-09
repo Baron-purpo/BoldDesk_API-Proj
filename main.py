@@ -142,6 +142,51 @@ def search_items():
     return jsonify(results)
 
 
+@api.route("/test-connectivity", methods=["POST"])
+@require_api_key
+def test_api_connectivity():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return _vehicle_api_error(
+            "INVALID_JSON",
+            "Request body must be a JSON object.",
+            400,
+        )
+
+    expected_types = {
+        "stringValue": str,
+        "arrayValue": list,
+        "booleanValue": bool,
+    }
+    invalid_fields = [
+        {
+            "field": field,
+            "expected": expected_type.__name__,
+            "received": type(payload[field]).__name__ if field in payload else "missing",
+        }
+        for field, expected_type in expected_types.items()
+        if type(payload.get(field)) is not expected_type
+    ]
+    if invalid_fields:
+        return _vehicle_api_error(
+            "INVALID_FIELD_TYPES",
+            "Provide stringValue as a string, arrayValue as an array, and booleanValue as a boolean.",
+            400,
+            invalid_fields,
+        )
+
+    return jsonify({
+        "success": True,
+        "contentType": request.content_type,
+        "received": {field: payload[field] for field in expected_types},
+        "receivedTypes": {
+            "stringValue": "string",
+            "arrayValue": "array",
+            "booleanValue": "boolean",
+        },
+    }), 200
+
+
 @api.route("/invoice/create", methods=["POST"])
 @require_api_key
 def create_invoice():
