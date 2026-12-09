@@ -175,16 +175,7 @@ def test_api_connectivity():
             invalid_fields,
         )
 
-    return jsonify({
-        "success": True,
-        "contentType": request.content_type,
-        "received": {field: payload[field] for field in expected_types},
-        "receivedTypes": {
-            "stringValue": "string",
-            "arrayValue": "array",
-            "booleanValue": "boolean",
-        },
-    }), 200
+    return jsonify({field: payload[field] for field in expected_types}), 200
 
 
 @api.route("/invoice/create", methods=["POST"])
